@@ -1,0 +1,6 @@
+${AnsiColor.BRIGHT_CYAN}╔══════════════════════════════════════════════════════════════════╗
+${AnsiColor.BRIGHT_CYAN}║                                                            ${AnsiColor.BRIGHT_CYAN}║
+${AnsiColor.BRIGHT_CYAN}║  ${AnsiColor.BRIGHT_CYAN}ketyps${AnsiColor.WHITE}的书房${AnsiColor.BRIGHT_GREEN}启动成功${AnsiColor.YELLOW} v1.0${AnsiColor.BRIGHT_CYAN}               ║
+${AnsiColor.BRIGHT_CYAN}║  ${AnsiColor.BRIGHT_MAGENTA}✦${AnsiColor.WHITE} 图书借阅管理系统 ${AnsiColor.BRIGHT_MAGENTA}✦${AnsiColor.BRIGHT_CYAN}                    ║
+${AnsiColor.BRIGHT_CYAN}║                                                            ${AnsiColor.BRIGHT_CYAN}║
+${AnsiColor.BRIGHT_CYAN}╚══════════════════════════════════════════════════════════════════╝${AnsiColor.DEFAULT}

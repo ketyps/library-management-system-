@@ -1,0 +1,47 @@
+# ========================================
+# 图书借阅管理系统 - 应用配置
+# ========================================
+
+server:
+  port: 8080
+
+spring:
+  application:
+    name: library-system
+
+  datasource:
+    url: jdbc:mysql://localhost:3306/library_db?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai&useSSL=false&connectTimeout=3000&allowPublicKeyRetrieval=true
+    username: root
+    password:     # TODO: 替换为你的数据库密码
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      connection-timeout: 5000
+      initialization-fail-timeout: 5000
+
+# MyBatis-Plus 配置
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  type-aliases-package: com.example.pj.entity
+  global-config:
+    db-config:
+      id-type: auto
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+# DeepSeek API 配置
+deepseek:
+  api-key:     # TODO: 替换为你的 DeepSeek API Key
+  api-url: https://api.deepseek.com/chat/completions
+
+# Ollama 本地嵌入模型配置
+ollama:
+  base-url: http://localhost:11434
+  embedding-model: nomic-embed-text
+
+# 文件上传存储路径
+app:
+  upload-dir: ./uploaded-files
