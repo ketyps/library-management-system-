@@ -103,3 +103,24 @@ CREATE TABLE knowledge_base (
     INDEX idx_title (title),
     INDEX idx_file_type (file_type)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='知识库表';
+
+-- ----------------------------
+-- 6. 系统用户表（登录账户）
+-- ----------------------------
+CREATE TABLE sys_user (
+    id           BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '用户ID',
+    username     VARCHAR(50)    NOT NULL COMMENT '登录用户名',
+    password     VARCHAR(255)   NOT NULL COMMENT '密码（SHA-256 Base64）',
+    display_name VARCHAR(100)   DEFAULT NULL COMMENT '显示名称',
+    role         VARCHAR(20)    NOT NULL DEFAULT 'USER' COMMENT '角色: ADMIN / USER',
+    permissions  VARCHAR(500)   DEFAULT '' COMMENT '权限列表（逗号分隔: book,category,user,borrow,ai）',
+    enabled      TINYINT        NOT NULL DEFAULT 1 COMMENT '是否启用 1-启用 0-禁用',
+    created_at   DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    updated_at   DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    UNIQUE INDEX idx_username (username)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='系统用户表';
+
+-- 初始管理员账户（密码: 123456 SHA-256 Base64）
+-- 注意：应用启动时也会自动初始化，这段 SQL 可作为参考
+-- INSERT INTO sys_user (username, password, display_name, role, permissions, enabled)
+-- VALUES ('admin', 'jZae727K08xKcU5G3MA5vUoF6R1rO0PqFq0Ob4Y9KVo=', '系统管理员', 'ADMIN', '*', 1);

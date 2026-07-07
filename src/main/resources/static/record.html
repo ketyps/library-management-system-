@@ -27,6 +27,9 @@
         .sidebar .menu a.active { background: rgba(255,255,255,0.12); color: #fff; border-left-color: #fff; }
         .sidebar .menu a i { font-size: 18px; width: 22px; text-align: center; }
         .sidebar .menu .section-title { padding: 16px 24px 6px; font-size: 11px; color: rgba(255,255,255,0.35); text-transform: uppercase; letter-spacing: 1px; }
+        .sidebar .sidebar-foot { padding: 10px 24px; border-top: 1px solid rgba(255,255,255,0.06); color: rgba(255,255,255,0.6); font-size: 12px; }
+        .sidebar .sidebar-foot .logout-link { color: rgba(255,255,255,0.4); text-decoration: none; cursor: pointer; }
+        .sidebar .sidebar-foot .logout-link:hover { color: #fff; }
         .main-content { margin-left: 230px; min-height: 100vh; display: flex; flex-direction: column; }
         .page-header { background: #fff; padding: 16px 32px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 1px 4px rgba(0,0,0,0.06); position: sticky; top: 0; z-index: 500; flex-wrap: wrap; gap: 8px; }
         .page-header h5 { margin: 0; font-weight: 600; color: #1a3a5c; }
@@ -62,12 +65,15 @@
             <a href="book.html"><i class="bi bi-journal"></i>图书管理</a>
             <a href="user.html"><i class="bi bi-people"></i>读者管理</a>
             <a href="record.html" class="active"><i class="bi bi-list-check"></i>借阅记录</a>
+            <div class="section-title menu-admin-only">系统管理</div>
+            <a href="/admin/users.html" class="menu-admin-only"><i class="bi bi-shield-lock"></i>系统用户</a>
             <div class="section-title">智能服务</div>
             <a href="/rag_test.html"><i class="bi bi-robot"></i>AI 知识库</a>
             <div style="flex:1;"></div>
-            <a href="#" onclick="toggleTheme();return false;" style="padding:8px 24px;font-size:12px;color:rgba(255,255,255,0.4);border-top:1px solid rgba(255,255,255,0.06);display:flex;align-items:center;gap:8px;">
-                <i class="bi bi-moon"></i> <span id="themeLabel">深色主题</span>
-            </a>
+            <div class="sidebar-foot">
+                <div id="sidebarUser" style="margin-bottom:4px;"><i class="bi bi-person-circle"></i> -</div>
+                <a class="logout-link" onclick="handleLogout()"><i class="bi bi-box-arrow-right"></i> 退出登录</a>
+            </div>
         </div>
     </div>
     <div class="main-content">
@@ -117,11 +123,12 @@
     </div></div></div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/auth.js"></script>
     <script>
     const API='/api/borrow-records',USER_API='/api/users',BOOK_API='/api/books';
     async function load() {
-        const res=await fetch(API);const json=await res.json();
-        const [uRes,bRes]=await Promise.all([fetch(USER_API),fetch(BOOK_API)]);
+        const res=await authFetch(API);const json=await res.json();
+        const [uRes,bRes]=await Promise.all([authFetch(USER_API),authFetch(BOOK_API)]);
         const users=(await uRes.json()).data||[];const books=(await bRes.json()).data||[];
         const uMap=Object.fromEntries(users.map(u=>[u.id,u.name]));
         const bMap=Object.fromEntries(books.map(b=>[b.id,b.title]));
@@ -133,7 +140,7 @@
         `).join('');
     }
     async function openBorrowModal() {
-        const [uRes,bRes]=await Promise.all([fetch(USER_API),fetch(BOOK_API)]);
+        const [uRes,bRes]=await Promise.all([authFetch(USER_API),authFetch(BOOK_API)]);
         const users=(await uRes.json()).data||[];const books=(await bRes.json()).data||[];
         document.getElementById('brUser').innerHTML='<option value="">-- 选择 --</option>'+users.map(u=>'<option value="'+u.id+'">'+u.name+'</option>').join('');
         document.getElementById('brBook').innerHTML='<option value="">-- 选择 --</option>'+books.filter(b=>b.status===0).map(b=>'<option value="'+b.id+'">'+b.title+'</option>').join('');
@@ -143,12 +150,12 @@
     async function saveBorrow() {
         const body={userId:parseInt(document.getElementById('brUser').value),bookId:parseInt(document.getElementById('brBook').value),borrowDate:document.getElementById('brDate').value,status:0};
         if(!body.userId||!body.bookId)return alert('请选择读者和图书');
-        const res=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+        const res=await authFetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
         const json=await res.json();alert(json.message);
         if(json.code===200){bootstrap.Modal.getInstance(document.getElementById('borrowModal')).hide();load();}
     }
     async function openReturnModal() {
-        const res=await fetch(API);const json=await res.json();
+        const res=await authFetch(API);const json=await res.json();
         const records=(json.data||[]).filter(r=>r.status===0);
         if(records.length===0)return alert('没有借阅中的记录');
         document.getElementById('rtRecord').innerHTML='<option value="">-- 选择 --</option>'+records.map(r=>'<option value="'+r.id+'">#'+r.id+' 图书ID:'+r.bookId+' 用户ID:'+r.userId+'</option>').join('');
@@ -158,7 +165,7 @@
     async function saveReturn() {
         const id=parseInt(document.getElementById('rtRecord').value);if(!id)return alert('请选择记录');
         const returnDate=document.getElementById('rtDate').value;
-        const res=await fetch(API+'/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,returnDate,status:1})});
+        const res=await authFetch(API+'/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,returnDate,status:1})});
         const json=await res.json();alert(json.message);
         if(json.code===200){bootstrap.Modal.getInstance(document.getElementById('returnModal')).hide();load();}
     }
@@ -167,7 +174,11 @@
         const res=await fetch(API+'/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,returnDate:new Date().toISOString().slice(0,10),status:1})});
         const json=await res.json();alert(json.message);if(json.code===200)load();
     }
-    load();
+    if (checkAuth()) {
+        updateSidebarUser();
+        applyPermissionMenu();
+        load();
+    }
     updateThemeLabel();
     function toggleTheme() {
         const h=document.documentElement;

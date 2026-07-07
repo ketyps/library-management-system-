@@ -27,6 +27,9 @@
         .sidebar .menu a.active { background: rgba(255,255,255,0.12); color: #fff; border-left-color: #fff; }
         .sidebar .menu a i { font-size: 18px; width: 22px; text-align: center; }
         .sidebar .menu .section-title { padding: 16px 24px 6px; font-size: 11px; color: rgba(255,255,255,0.35); text-transform: uppercase; letter-spacing: 1px; }
+        .sidebar .sidebar-foot { padding: 10px 24px; border-top: 1px solid rgba(255,255,255,0.06); color: rgba(255,255,255,0.6); font-size: 12px; }
+        .sidebar .sidebar-foot .logout-link { color: rgba(255,255,255,0.4); text-decoration: none; cursor: pointer; }
+        .sidebar .sidebar-foot .logout-link:hover { color: #fff; }
         .main-content { margin-left: 230px; min-height: 100vh; display: flex; flex-direction: column; }
         .page-header { background: #fff; padding: 16px 32px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 1px 4px rgba(0,0,0,0.06); position: sticky; top: 0; z-index: 500; }
         .page-header h5 { margin: 0; font-weight: 600; color: #1a3a5c; }
@@ -62,12 +65,15 @@
             <a href="book.html"><i class="bi bi-journal"></i>图书管理</a>
             <a href="user.html" class="active"><i class="bi bi-people"></i>读者管理</a>
             <a href="record.html"><i class="bi bi-list-check"></i>借阅记录</a>
+            <div class="section-title menu-admin-only">系统管理</div>
+            <a href="/admin/users.html" class="menu-admin-only"><i class="bi bi-shield-lock"></i>系统用户</a>
             <div class="section-title">智能服务</div>
             <a href="/rag_test.html"><i class="bi bi-robot"></i>AI 知识库</a>
             <div style="flex:1;"></div>
-            <a href="#" onclick="toggleTheme();return false;" style="padding:8px 24px;font-size:12px;color:rgba(255,255,255,0.4);border-top:1px solid rgba(255,255,255,0.06);display:flex;align-items:center;gap:8px;">
-                <i class="bi bi-moon"></i> <span id="themeLabel">深色主题</span>
-            </a>
+            <div class="sidebar-foot">
+                <div id="sidebarUser" style="margin-bottom:4px;"><i class="bi bi-person-circle"></i> -</div>
+                <a class="logout-link" onclick="handleLogout()"><i class="bi bi-box-arrow-right"></i> 退出登录</a>
+            </div>
         </div>
     </div>
     <div class="main-content">
@@ -102,10 +108,11 @@
     </div></div></div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/auth.js"></script>
     <script>
     const API='/api/users';
     async function load() {
-        const res=await fetch(API);const json=await res.json();
+        const res=await authFetch(API);const json=await res.json();
         document.getElementById('tbody').innerHTML=(json.data||[]).map(r=>`
             <tr><td>${r.id}</td><td>${r.name}</td><td>${r.phone||'-'}</td><td>${r.email||'-'}</td><td>${r.createdAt||'-'}</td>
             <td><button class="btn btn-sm btn-warning me-1" onclick="openEdit(${r.id})"><i class="bi bi-pencil"></i> 编辑</button>
@@ -118,7 +125,7 @@
         new bootstrap.Modal(document.getElementById('formModal')).show();
     }
     async function openEdit(id){
-        const res=await fetch(API+'/'+id);const json=await res.json();
+        const res=await authFetch(API+'/'+id);const json=await res.json();
         if(json.code!==200)return alert('获取失败');const d=json.data;
         document.getElementById('modalTitle').textContent='编辑读者';document.getElementById('editId').value=d.id;
         document.getElementById('iptName').value=d.name;document.getElementById('iptPhone').value=d.phone||'';
@@ -130,16 +137,20 @@
         const body={name:document.getElementById('iptName').value.trim(),phone:document.getElementById('iptPhone').value.trim(),email:document.getElementById('iptEmail').value.trim()};
         if(!body.name)return alert('姓名不能为空');
         const method=id?'PUT':'POST';if(id)body.id=parseInt(id);
-        const res=await fetch(id?API:API,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+        const res=await authFetch(id?API:API,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
         const json=await res.json();alert(json.message);
         if(json.code===200){bootstrap.Modal.getInstance(document.getElementById('formModal')).hide();load();}
     }
     async function del(id){
         if(!confirm('确认删除？'))return;
-        const res=await fetch(API+'/'+id,{method:'DELETE'});const json=await res.json();alert(json.message);
+        const res=await authFetch(API+'/'+id,{method:'DELETE'});const json=await res.json();alert(json.message);
         if(json.code===200)load();
     }
-    load();
+    if (checkAuth()) {
+        updateSidebarUser();
+        applyPermissionMenu();
+        load();
+    }
     updateThemeLabel();
     function toggleTheme() {
         const h=document.documentElement;

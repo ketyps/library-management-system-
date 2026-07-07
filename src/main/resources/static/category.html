@@ -32,6 +32,9 @@
         .page-header h5 { margin: 0; font-weight: 600; color: #1a3a5c; }
         .page-body { padding: 20px 32px; flex: 1; }
         .footer { text-align: center; padding: 12px 32px; color: #999; font-size: 13px; }
+        .sidebar .sidebar-foot { padding: 10px 24px; border-top: 1px solid rgba(255,255,255,0.06); color: rgba(255,255,255,0.6); font-size: 12px; }
+        .sidebar .sidebar-foot .logout-link { color: rgba(255,255,255,0.4); text-decoration: none; cursor: pointer; }
+        .sidebar .sidebar-foot .logout-link:hover { color: #fff; }
 
         /* ===== 深色主题 ===== */
         [data-bs-theme="dark"] body { background: #1a1d23; }
@@ -66,12 +69,15 @@
             <a href="book.html"><i class="bi bi-journal"></i>图书管理</a>
             <a href="user.html"><i class="bi bi-people"></i>读者管理</a>
             <a href="record.html"><i class="bi bi-list-check"></i>借阅记录</a>
+            <div class="section-title menu-admin-only">系统管理</div>
+            <a href="/admin/users.html" class="menu-admin-only"><i class="bi bi-shield-lock"></i>系统用户</a>
             <div class="section-title">智能服务</div>
             <a href="/rag_test.html"><i class="bi bi-robot"></i>AI 知识库</a>
             <div style="flex:1;"></div>
-            <a href="#" class="theme-link" onclick="toggleTheme();return false;" style="padding:8px 24px;font-size:12px;color:rgba(255,255,255,0.4);border-top:1px solid rgba(255,255,255,0.06);">
-                <i class="bi bi-moon"></i> <span id="themeLabel">深色主题</span>
-            </a>
+            <div class="sidebar-foot">
+                <div id="sidebarUser" style="margin-bottom:4px;"><i class="bi bi-person-circle"></i> -</div>
+                <a class="logout-link" onclick="handleLogout()"><i class="bi bi-box-arrow-right"></i> 退出登录</a>
+            </div>
         </div>
     </div>
     <div class="main-content">
@@ -108,10 +114,11 @@
     </div></div></div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/auth.js"></script>
     <script>
     const API = '/api/categories';
     async function load() {
-        const res = await fetch(API);
+        const res = await authFetch(API);
         const json = await res.json();
         document.getElementById('tbody').innerHTML = (json.data||[]).map(r => `
             <tr><td>${r.id}</td><td>${r.name}</td><td>${r.description||'-'}</td><td>${r.createdAt||'-'}</td>
@@ -127,7 +134,7 @@
         new bootstrap.Modal(document.getElementById('formModal')).show();
     }
     async function openEdit(id) {
-        const res=await fetch(API+'/'+id);const json=await res.json();
+        const res=await authFetch(API+'/'+id);const json=await res.json();
         if(json.code!==200)return alert('获取失败');
         const d=json.data;
         document.getElementById('modalTitle').textContent='编辑分类';
@@ -142,13 +149,13 @@
         if(!body.name)return alert('名称不能为空');
         const method=id?'PUT':'POST';
         if(id)body.id=parseInt(id);
-        const res=await fetch(id?API:API,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+        const res=await authFetch(id?API:API,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
         const json=await res.json();alert(json.message);
         if(json.code===200){bootstrap.Modal.getInstance(document.getElementById('formModal')).hide();load();}
     }
     async function del(id) {
         if(!confirm('确认删除？'))return;
-        const res=await fetch(API+'/'+id,{method:'DELETE'});const json=await res.json();alert(json.message);
+        const res=await authFetch(API+'/'+id,{method:'DELETE'});const json=await res.json();alert(json.message);
         if(json.code===200)load();
     }
     load();
@@ -164,6 +171,12 @@
         const el=document.getElementById('themeLabel');
         if(!el)return;
         el.textContent=document.documentElement.getAttribute('data-bs-theme')==='dark'?'☀️ 浅色主题':'🌙 深色主题';
+    }
+
+    // ===== 初始化认证 =====
+    if (checkAuth()) {
+        updateSidebarUser();
+        applyPermissionMenu();
     }
     </script>
 </body>

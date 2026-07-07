@@ -18,6 +18,13 @@ spring:
       connection-timeout: 5000
       initialization-fail-timeout: 5000
 
+  # 自动建表（安全模式：仅创建不存在的表）
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:sql/migrate-sys-user.sql,classpath:sql/migrate-sys-user-fields.sql
+      continue-on-error: true
+
 # MyBatis-Plus 配置
 mybatis-plus:
   mapper-locations: classpath*:/mapper/**/*.xml

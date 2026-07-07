@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>系统用户 - 图书借阅管理系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <script>
+        (function(){if(localStorage.getItem('theme')==='dark')document.documentElement.setAttribute('data-bs-theme','dark');})();
+    </script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #f0f2f5; min-height: 100vh; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+        .sidebar {
+            width: 230px; min-height: 100vh;
+            background: linear-gradient(180deg, #1a3a5c 0%, #163450 100%);
+            position: fixed; left: 0; top: 0; z-index: 1000;
+            display: flex; flex-direction: column;
+            box-shadow: 2px 0 12px rgba(0,0,0,0.1);
+        }
+        .sidebar .brand { height: 64px; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; color: #fff; letter-spacing: 1px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+        .sidebar .brand i { font-size: 22px; margin-right: 8px; }
+        .sidebar .menu { flex: 1; padding: 12px 0; overflow-y: auto; }
+        .sidebar .menu a { display: flex; align-items: center; gap: 12px; padding: 11px 24px; color: rgba(255,255,255,0.7); text-decoration: none; font-size: 14px; transition: 0.2s; border-left: 3px solid transparent; }
+        .sidebar .menu a:hover { background: rgba(255,255,255,0.08); color: #fff; }
+        .sidebar .menu a.active { background: rgba(255,255,255,0.12); color: #fff; border-left-color: #fff; }
+        .sidebar .menu a i { font-size: 18px; width: 22px; text-align: center; }
+        .sidebar .menu .section-title { padding: 16px 24px 6px; font-size: 11px; color: rgba(255,255,255,0.35); text-transform: uppercase; letter-spacing: 1px; }
+        .main-content { margin-left: 230px; min-height: 100vh; display: flex; flex-direction: column; }
+        .page-header { background: #fff; padding: 16px 32px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 1px 4px rgba(0,0,0,0.06); position: sticky; top: 0; z-index: 500; }
+        .page-header h5 { margin: 0; font-weight: 600; color: #1a3a5c; }
+        .page-body { padding: 20px 32px; flex: 1; }
+        .footer { text-align: center; padding: 12px 32px; color: #999; font-size: 13px; }
+        [data-bs-theme="dark"] body { background: #1a1d23; }
+        [data-bs-theme="dark"] .page-header { background: #21252b; }
+        [data-bs-theme="dark"] .page-header h5 { color: #e0e0e0; }
+        [data-bs-theme="dark"] .card { background: #282c34; border-color: #3a3f48; }
+        [data-bs-theme="dark"] .table { color: #ccc; }
+        [data-bs-theme="dark"] .table-striped>tbody>tr:nth-child(odd) { background: #2c3038; }
+        [data-bs-theme="dark"] .table-striped>tbody>tr:nth-child(even) { background: #282c34; }
+        [data-bs-theme="dark"] .table-hover>tbody>tr:hover { background: #3a3f48; }
+        [data-bs-theme="dark"] .table-dark { background: #1e2128; }
+        [data-bs-theme="dark"] .modal-content { background: #282c34; }
+        [data-bs-theme="dark"] .modal-header, [data-bs-theme="dark"] .modal-footer { border-color: #3a3f48; }
+        [data-bs-theme="dark"] .modal-title { color: #e0e0e0; }
+        [data-bs-theme="dark"] .btn-close { filter: invert(0.8); }
+        [data-bs-theme="dark"] .btn-secondary { background: #3a3f48; border-color: #555; color: #ccc; }
+        [data-bs-theme="dark"] .form-control, [data-bs-theme="dark"] .form-select { background: #2c3038; border-color: #3a3f48; color: #ccc; }
+        [data-bs-theme="dark"] .form-control:focus, [data-bs-theme="dark"] .form-select:focus { background: #2c3038; color: #fff; }
+        [data-bs-theme="dark"] .form-label { color: #bbb; }
+        [data-bs-theme="dark"] .footer { color: #666; }
+
+        .perm-badge {
+            display: inline-block; padding: 3px 10px; border-radius: 12px;
+            font-size: 12px; cursor: pointer; transition: 0.2s; margin: 2px;
+            font-weight: 500;
+        }
+        .perm-on { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .perm-off { background: #f8f9fa; color: #6c757d; border: 1px solid #dee2e6; }
+        .perm-off:hover { background: #e9ecef; }
+        .perm-on:hover { background: #c3e6cb; }
+        [data-bs-theme="dark"] .perm-on { background: #1e3a2a; color: #75b798; border-color: #2d6a3f; }
+        [data-bs-theme="dark"] .perm-off { background: #2c3038; color: #888; border-color: #3a3f48; }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="brand"><i class="bi bi-book"></i>图书管理</div>
+        <div class="menu">
+            <a href="/"><i class="bi bi-house-door"></i>首页</a>
+            <div class="section-title">业务管理</div>
+            <a href="/category.html"><i class="bi bi-folder"></i>分类管理</a>
+            <a href="/book.html"><i class="bi bi-journal"></i>图书管理</a>
+            <a href="/user.html"><i class="bi bi-people"></i>读者管理</a>
+            <a href="/record.html"><i class="bi bi-list-check"></i>借阅记录</a>
+            <div class="section-title">系统管理</div>
+            <a href="/admin/users.html" class="active"><i class="bi bi-shield-lock"></i>系统用户</a>
+            <div class="section-title">智能服务</div>
+            <a href="/rag_test.html"><i class="bi bi-robot"></i>AI 知识库</a>
+            <div style="flex:1;"></div>
+            <div style="padding:8px 24px;border-top:1px solid rgba(255,255,255,0.06);">
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+                    <span style="color:rgba(255,255,255,0.6);font-size:12px;"><i class="bi bi-person-circle"></i> <span id="currentUser">-</span></span>
+                </div>
+                <a href="#" onclick="handleLogout()" style="color:rgba(255,255,255,0.4);font-size:12px;text-decoration:none;"><i class="bi bi-box-arrow-right"></i> 退出登录</a>
+            </div>
+        </div>
+    </div>
+    <div class="main-content">
+        <div class="page-header">
+            <h5><i class="bi bi-shield-lock me-2"></i>系统用户管理</h5>
+            <button class="btn btn-primary btn-sm" onclick="openAddModal()"><i class="bi bi-plus-lg"></i> 新增用户</button>
+        </div>
+        <div class="page-body">
+            <div class="card shadow-sm">
+                <div class="card-body p-0">
+                    <table class="table table-striped table-hover mb-0">
+                        <thead class="table-dark"><tr>
+                            <th>ID</th><th>用户名</th><th>显示名称</th><th>角色</th><th>权限</th><th>状态</th><th>创建时间</th><th>操作</th>
+                        </tr></thead>
+                        <tbody id="tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="footer">图书借阅管理系统 v1.0 &copy; 2026</div>
+    </div>
+
+    <!-- 新增/编辑 Modal -->
+    <div class="modal fade" id="formModal" tabindex="-1">
+    <div class="modal-dialog">
+    <div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title" id="modalTitle">新增用户</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+            <input type="hidden" id="editId">
+            <div class="mb-3"><label class="form-label">用户名</label><input class="form-control" id="iptUsername"></div>
+            <div class="mb-3"><label class="form-label">密码</label><input class="form-control" id="iptPassword" type="password" placeholder="新增时必须填写，修改时不填则不更改"></div>
+            <div class="mb-3"><label class="form-label">显示名称</label><input class="form-control" id="iptDisplayName"></div>
+            <div class="mb-3">
+                <label class="form-label">角色</label>
+                <select class="form-select" id="iptRole">
+                    <option value="USER">普通用户</option>
+                    <option value="ADMIN">管理员</option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">默认权限</label>
+                <div class="form-text mt-1">可在创建后通过权限开关调整</div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">状态</label>
+                <select class="form-select" id="iptEnabled">
+                    <option value="1">启用</option>
+                    <option value="0">禁用</option>
+                </select>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+            <button class="btn btn-primary" onclick="save()">保存</button>
+        </div>
+    </div></div></div>
+
+    <!-- 修改密码 Modal -->
+    <div class="modal fade" id="pwdModal" tabindex="-1">
+    <div class="modal-dialog">
+    <div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title">修改密码</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+            <input type="hidden" id="pwdUserId">
+            <div class="mb-3"><label class="form-label">新密码</label><input class="form-control" id="iptNewPwd" type="password"></div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+            <button class="btn btn-warning" onclick="savePassword()">确认修改</button>
+        </div>
+    </div></div></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+    const API = '/api/sys-users';
+    const PERM_LABELS = { book:'📘 图书', category:'📂 分类', user:'👤 读者', borrow:'📋 借阅', ai:'🤖 AI' };
+    let currentUser = null;
+
+    // ===== 权限检查 =====
+    function checkAuth() {
+        const token = localStorage.getItem('auth_token');
+        if (!token) { window.location.href = '/login.html'; return false; }
+        const userStr = localStorage.getItem('auth_user');
+        if (userStr) {
+            try { currentUser = JSON.parse(userStr); } catch(e) {}
+        }
+        if (!currentUser || currentUser.role !== 'ADMIN') {
+            window.location.href = '/';
+            return false;
+        }
+        document.getElementById('currentUser').textContent = currentUser.displayName || currentUser.username;
+        return true;
+    }
+
+    // ===== 加载用户列表 =====
+    async function load() {
+        if (!checkAuth()) return;
+        try {
+            const res = await fetch(API, { headers: { 'Authorization': localStorage.getItem('auth_token') } });
+            const json = await res.json();
+            if (json.code === 401 || json.code === 403) { handleAuthError(); return; }
+            if (json.code !== 200) { alert(json.message); return; }
+            const list = json.data || [];
+            document.getElementById('tbody').innerHTML = list.map(r => `
+                <tr>
+                    <td>${r.id}</td>
+                    <td>${r.username}</td>
+                    <td>${r.displayName || '-'}</td>
+                    <td><span class="badge ${r.role==='ADMIN'?'bg-danger':'bg-secondary'}">${r.role}</span></td>
+                    <td>${renderPerms(r)}</td>
+                    <td><span class="badge ${r.enabled===1?'bg-success':'bg-warning'}">${r.enabled===1?'启用':'禁用'}</span></td>
+                    <td>${r.createdAt||'-'}</td>
+                    <td>
+                        <button class="btn btn-sm btn-warning me-1" onclick="openPwdModal(${r.id})"><i class="bi bi-key"></i></button>
+                        ${r.role!=='ADMIN'?`<button class="btn btn-sm btn-danger" onclick="del(${r.id})"><i class="bi bi-trash"></i></button>`:''}
+                    </td>
+                </tr>
+            `).join('');
+        } catch(e) { alert('加载失败'); }
+    }
+
+    function renderPerms(user) {
+        if (user.role === 'ADMIN') return '<span class="text-danger fw-bold">全部权限</span>';
+        const allPerms = ['book','category','user','borrow','ai'];
+        const has = (user.permissions||'').split(',').map(p=>p.trim()).filter(Boolean);
+        return allPerms.map(p => {
+            const on = has.includes(p);
+            return `<span class="perm-badge ${on?'perm-on':'perm-off'}" onclick="togglePerm(${user.id},'${p}',${!on})">${PERM_LABELS[p]||p}</span>`;
+        }).join('');
+    }
+
+    async function togglePerm(userId, perm, grant) {
+        try {
+            const res = await fetch(API+'/permissions', {
+                method: 'PUT',
+                headers: { 'Content-Type':'application/json', 'Authorization': localStorage.getItem('auth_token') },
+                body: JSON.stringify({ id: userId, permission: perm, grant: grant })
+            });
+            const json = await res.json();
+            if (json.code === 200) load(); else alert(json.message);
+        } catch(e) { alert('操作失败'); }
+    }
+
+    // ===== 新增 =====
+    function openAddModal() {
+        document.getElementById('modalTitle').textContent = '新增用户';
+        document.getElementById('editId').value = '';
+        document.getElementById('iptUsername').value = '';
+        document.getElementById('iptPassword').value = '';
+        document.getElementById('iptDisplayName').value = '';
+        document.getElementById('iptRole').value = 'USER';
+        document.getElementById('iptEnabled').value = '1';
+        document.getElementById('iptPassword').placeholder = '必填';
+        new bootstrap.Modal(document.getElementById('formModal')).show();
+    }
+
+    async function save() {
+        const id = document.getElementById('editId').value;
+        const username = document.getElementById('iptUsername').value.trim();
+        const password = document.getElementById('iptPassword').value;
+        const displayName = document.getElementById('iptDisplayName').value.trim();
+        const role = document.getElementById('iptRole').value;
+        const enabled = parseInt(document.getElementById('iptEnabled').value);
+
+        if (!username) return alert('用户名不能为空');
+        if (!id && !password) return alert('密码不能为空');
+
+        const method = id ? 'PUT' : 'POST';
+        const body = id ? { id: parseInt(id), displayName, role, enabled }
+                       : { username, password, displayName, role, enabled };
+
+        try {
+            const res = await fetch(id ? API : API, {
+                method,
+                headers: { 'Content-Type':'application/json', 'Authorization': localStorage.getItem('auth_token') },
+                body: JSON.stringify(body)
+            });
+            const json = await res.json();
+            alert(json.message);
+            if (json.code === 200) {
+                bootstrap.Modal.getInstance(document.getElementById('formModal')).hide();
+                load();
+            }
+        } catch(e) { alert('保存失败'); }
+    }
+
+    // ===== 修改密码 =====
+    function openPwdModal(userId) {
+        document.getElementById('pwdUserId').value = userId;
+        document.getElementById('iptNewPwd').value = '';
+        new bootstrap.Modal(document.getElementById('pwdModal')).show();
+    }
+
+    async function savePassword() {
+        const id = parseInt(document.getElementById('pwdUserId').value);
+        const password = document.getElementById('iptNewPwd').value;
+        if (!password) return alert('密码不能为空');
+        try {
+            const res = await fetch(API+'/password', {
+                method: 'PUT',
+                headers: { 'Content-Type':'application/json', 'Authorization': localStorage.getItem('auth_token') },
+                body: JSON.stringify({ id, password })
+            });
+            const json = await res.json();
+            alert(json.message);
+            if (json.code === 200) bootstrap.Modal.getInstance(document.getElementById('pwdModal')).hide();
+        } catch(e) { alert('修改失败'); }
+    }
+
+    // ===== 删除 =====
+    async function del(id) {
+        if (!confirm('确认删除该用户？')) return;
+        try {
+            const res = await fetch(API+'/'+id, {
+                method: 'DELETE',
+                headers: { 'Authorization': localStorage.getItem('auth_token') }
+            });
+            const json = await res.json();
+            alert(json.message);
+            if (json.code === 200) load();
+        } catch(e) { alert('删除失败'); }
+    }
+
+    // ===== 退出 =====
+    async function handleLogout() {
+        const token = localStorage.getItem('auth_token');
+        if (token) {
+            try { await fetch('/api/auth/logout', { method:'POST', headers:{'Authorization':token} }); } catch(e) {}
+        }
+        localStorage.removeItem('auth_token');
+        localStorage.removeItem('auth_user');
+        window.location.href = '/login.html';
+    }
+
+    function handleAuthError() {
+        localStorage.removeItem('auth_token');
+        localStorage.removeItem('auth_user');
+        window.location.href = '/login.html';
+    }
+
+    // ===== 初始化 =====
+    if (checkAuth()) load();
+    </script>
+</body>
+</html>
