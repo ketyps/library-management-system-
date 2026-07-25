@@ -1,0 +1,8 @@
+# =====================================================
+# 开发环境配置
+# 启动时加 --spring.profiles.active=dev 即可启用 SQL 日志
+# =====================================================
+
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl

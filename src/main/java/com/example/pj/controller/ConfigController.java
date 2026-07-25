@@ -1,5 +1,6 @@
 package com.example.pj.controller;
 
+import com.example.pj.common.AuthContext;
 import com.example.pj.common.Result;
 import com.example.pj.service.DeepSeekService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,6 +25,9 @@ public class ConfigController {
      */
     @PostMapping("/deepseek-key")
     public Result<String> updateDeepSeekKey(@RequestBody Map<String, String> request) {
+        if (!AuthContext.isAdmin()) {
+            return Result.error(403, "仅管理员可执行此操作");
+        }
         String apiKey = request.get("apiKey");
         if (apiKey == null || apiKey.isBlank()) {
             return Result.error("API Key 不能为空");

@@ -97,18 +97,39 @@ mysql -u root -p < src/main/resources/sql/schema.sql
 
 ### 3. 配置参数
 
-编辑 `src/main/resources/application.yml`：
+方式一（推荐）：复制本地配置模板并填入真实值
+
+```bash
+cp src/main/resources/application-local.yml.example src/main/resources/application-local.yml
+```
+
+编辑 `application-local.yml`：
 
 ```yaml
-# 数据库连接（必改）
-spring.datasource.password: your-password
+spring:
+  datasource:
+    password: your-mysql-password-here    # 数据库密码（必填）
 
-# DeepSeek API Key（如需 RAG 功能）
-deepseek.api-key: your-deepseek-api-key
-
-# Ollama 地址（如需向量检索，默认 11434 无需修改）
-ollama.base-url: http://localhost:11434
+deepseek:
+  api-key: your-deepseek-api-key-here     # DeepSeek API Key（如需 RAG 功能）
 ```
+
+然后以 `local` profile 启动：
+
+```bash
+./mvnw spring-boot:run -Dspring-boot.run.profiles=local
+```
+
+方式二：直接设置环境变量（适用于 CI/CD）
+
+```bash
+export DB_PASSWORD=your-mysql-password
+export DEEPSEEK_API_KEY=your-deepseek-api-key
+./mvnw spring-boot:run
+```
+
+> 仓库中的 `application.yml` 仅包含占位符（`${DB_PASSWORD:}`），不包含任何真实凭据。
+> 如需查看 SQL 日志，本地开发时可加 `--spring.profiles.active=dev` 启用 `log-impl`。
 
 ### 4. 启动项目
 

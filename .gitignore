@@ -38,3 +38,4 @@ uploaded-files/
 *.log
 .env
 test.txt
+application-local.yml
